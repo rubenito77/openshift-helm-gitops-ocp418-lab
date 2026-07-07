@@ -1,1 +1,0 @@
-# openshift-helm-gitops-ocp418-lab
