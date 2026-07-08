@@ -1,0 +1,46 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: git-clone-repository
+  namespace: openshift-pipelines
+spec:
+  description: Clone GitLab CE repository containing Helm Charts.
+
+  params:
+    - name: git-url
+      type: string
+      description: Git repository URL.
+    - name: git-revision
+      type: string
+      description: Git revision, branch or tag.
+      default: main
+
+  workspaces:
+    - name: source
+      description: Workspace where the repository will be cloned.
+
+  steps:
+    - name: git-clone
+      image: registry.redhat.io/openshift4/ose-cli:latest
+      workingDir: $(workspaces.source.path)
+      script: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+
+        echo "[INFO] Clonando repositorio:"
+        echo "  URL: $(params.git-url)"
+        echo "  REVISION: $(params.git-revision)"
+
+        if [[ -d ".git" ]]; then
+          echo "[INFO] Repositorio existente. Limpiando workspace..."
+          rm -rf ./*
+          rm -rf .git
+        fi
+
+        git clone --branch "$(params.git-revision)" "$(params.git-url)" .
+
+        echo "[OK] Repositorio clonado correctamente"
+        echo
+        echo "[INFO] Contenido:"
+        ls -la
+

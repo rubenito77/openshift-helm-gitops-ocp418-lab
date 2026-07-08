@@ -1,0 +1,10 @@
+App Demo instalada correctamente.
+
+Namespace:
+  {{ .Release.Namespace }}
+
+Service:
+  {{ .Chart.Name }}
+
+Route:
+  oc get route {{ .Chart.Name }} -n {{ .Release.Namespace }}

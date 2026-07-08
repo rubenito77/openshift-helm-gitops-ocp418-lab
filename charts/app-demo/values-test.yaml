@@ -1,0 +1,16 @@
+environment: test
+
+replicaCount: 2
+
+route:
+  enabled: true
+  tls:
+    enabled: false
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

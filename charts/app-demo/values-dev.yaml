@@ -1,0 +1,16 @@
+environment: dev
+
+replicaCount: 1
+
+route:
+  enabled: true
+  tls:
+    enabled: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi

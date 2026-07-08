@@ -1,0 +1,34 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: helm-chart-package-push-run-
+  namespace: openshift-pipelines
+spec:
+  pipelineRef:
+    name: helm-chart-package-push
+
+  serviceAccountName: pipeline-helm-builder
+
+  params:
+    - name: git-url
+      value: "http://gitlab-ce.example.com/root/helm-charts-lab.git"
+
+    - name: git-revision
+      value: "main"
+
+    - name: chart-path
+      value: "charts/app-demo"
+
+    - name: chart-name
+      value: "app-demo"
+
+    - name: chart-version
+      value: "0.1.0"
+
+    - name: quay-oci-repo
+      value: "oci://quay.apps.<cluster-domain>/helm-charts"
+
+  workspaces:
+    - name: source
+      emptyDir: {}
+

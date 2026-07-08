@@ -1,0 +1,35 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: helm-lint-chart
+  namespace: openshift-pipelines
+spec:
+  description: Validate Helm Chart syntax and structure using helm lint.
+
+  params:
+    - name: chart-path
+      type: string
+      description: Path to the Helm Chart inside the cloned repository.
+      default: charts/app-demo
+
+  workspaces:
+    - name: source
+      description: Workspace containing the cloned Git repository.
+
+  steps:
+    - name: helm-lint
+      image: alpine/helm:3.15.4
+      workingDir: $(workspaces.source.path)
+      script: |
+        #!/usr/bin/env sh
+        set -eu
+
+        echo "[INFO] Validando Helm Chart:"
+        echo "  Chart path: $(params.chart-path)"
+        echo
+
+        helm lint "$(params.chart-path)"
+
+        echo
+        echo "[OK] Helm Chart validado correctamente"
+

@@ -1,0 +1,50 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: helm-push-chart
+  namespace: openshift-pipelines
+spec:
+  description: Push packaged Helm Chart to Quay OCI Registry.
+
+  params:
+    - name: chart-name
+      type: string
+      default: app-demo
+    - name: chart-version
+      type: string
+      default: 0.1.0
+    - name: quay-oci-repo
+      type: string
+      description: OCI destination repository.
+      default: oci://quay.apps.<cluster-domain>/helm-charts
+
+  workspaces:
+    - name: source
+
+  steps:
+    - name: helm-push
+      image: alpine/helm:3.15.4
+      workingDir: $(workspaces.source.path)
+      script: |
+        #!/usr/bin/env sh
+        set -eu
+
+        CHART_PACKAGE="packaged/$(params.chart-name)-$(params.chart-version).tgz"
+
+        echo "[INFO] Publicando Helm Chart en Quay OCI"
+        echo "  Package: ${CHART_PACKAGE}"
+        echo "  OCI Repo: $(params.quay-oci-repo)"
+        echo
+
+        if [ ! -f "${CHART_PACKAGE}" ]; then
+          echo "[ERROR] No existe el paquete: ${CHART_PACKAGE}"
+          echo "[INFO] Contenido disponible:"
+          find packaged -type f || true
+          exit 1
+        fi
+
+        helm push "${CHART_PACKAGE}" "$(params.quay-oci-repo)"
+
+        echo
+        echo "[OK] Chart publicado correctamente"
+

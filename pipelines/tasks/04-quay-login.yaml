@@ -1,0 +1,46 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: quay-helm-login
+  namespace: openshift-pipelines
+spec:
+  description: Login to Quay OCI Registry using a Robot Account.
+
+  workspaces:
+    - name: source
+
+  steps:
+    - name: quay-login
+      image: alpine/helm:3.15.4
+      workingDir: $(workspaces.source.path)
+      env:
+        - name: QUAY_REGISTRY
+          valueFrom:
+            secretKeyRef:
+              name: quay-robot-secret
+              key: QUAY_REGISTRY
+        - name: QUAY_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: quay-robot-secret
+              key: QUAY_USERNAME
+        - name: QUAY_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: quay-robot-secret
+              key: QUAY_PASSWORD
+      script: |
+        #!/usr/bin/env sh
+        set -eu
+
+        echo "[INFO] Login en Quay Registry"
+        echo "  Registry: ${QUAY_REGISTRY}"
+        echo "  Username: ${QUAY_USERNAME}"
+
+        helm registry login "${QUAY_REGISTRY}" \
+          --username "${QUAY_USERNAME}" \
+          --password "${QUAY_PASSWORD}"
+
+        echo
+        echo "[OK] Login realizado correctamente"
+

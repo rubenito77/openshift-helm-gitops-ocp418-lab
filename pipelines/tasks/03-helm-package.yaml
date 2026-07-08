@@ -1,0 +1,44 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: helm-package-chart
+  namespace: openshift-pipelines
+spec:
+  description: Package Helm Chart into a versioned .tgz artifact.
+
+  params:
+    - name: chart-path
+      type: string
+      default: charts/app-demo
+    - name: chart-version
+      type: string
+      default: 0.1.0
+
+  workspaces:
+    - name: source
+
+  steps:
+    - name: helm-package
+      image: alpine/helm:3.15.4
+      workingDir: $(workspaces.source.path)
+      script: |
+        #!/usr/bin/env sh
+        set -eu
+
+        echo "[INFO] Empaquetando Helm Chart"
+        echo "  Chart path: $(params.chart-path)"
+        echo "  Chart version: $(params.chart-version)"
+        echo
+
+        mkdir -p packaged
+
+        helm dependency update "$(params.chart-path)" || true
+
+        helm package "$(params.chart-path)" \
+          --version "$(params.chart-version)" \
+          --destination packaged
+
+        echo
+        echo "[OK] Chart empaquetado:"
+        ls -lh packaged/
+

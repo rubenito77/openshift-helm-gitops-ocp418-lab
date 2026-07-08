@@ -1,0 +1,106 @@
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: helm-chart-package-push
+  namespace: openshift-pipelines
+spec:
+  description: Pipeline para clonar, validar, empaquetar y publicar Helm Charts en Quay OCI.
+
+  params:
+    - name: git-url
+      type: string
+      description: URL del repositorio GitLab CE donde está el Helm Chart.
+
+    - name: git-revision
+      type: string
+      description: Rama, tag o commit a clonar.
+      default: main
+
+    - name: chart-path
+      type: string
+      description: Ruta del Helm Chart dentro del repositorio.
+      default: charts/app-demo
+
+    - name: chart-name
+      type: string
+      description: Nombre del Helm Chart.
+      default: app-demo
+
+    - name: chart-version
+      type: string
+      description: Versión del Helm Chart a publicar.
+      default: 0.1.0
+
+    - name: quay-oci-repo
+      type: string
+      description: Repositorio OCI destino en Quay.
+      default: oci://quay.apps.<cluster-domain>/helm-charts
+
+  workspaces:
+    - name: source
+      description: Workspace compartido entre todas las Tasks.
+
+  tasks:
+    - name: clone-repository
+      taskRef:
+        name: git-clone-repository
+      params:
+        - name: git-url
+          value: $(params.git-url)
+        - name: git-revision
+          value: $(params.git-revision)
+      workspaces:
+        - name: source
+          workspace: source
+
+    - name: lint-chart
+      runAfter:
+        - clone-repository
+      taskRef:
+        name: helm-lint-chart
+      params:
+        - name: chart-path
+          value: $(params.chart-path)
+      workspaces:
+        - name: source
+          workspace: source
+
+    - name: package-chart
+      runAfter:
+        - lint-chart
+      taskRef:
+        name: helm-package-chart
+      params:
+        - name: chart-path
+          value: $(params.chart-path)
+        - name: chart-version
+          value: $(params.chart-version)
+      workspaces:
+        - name: source
+          workspace: source
+
+    - name: quay-login
+      runAfter:
+        - package-chart
+      taskRef:
+        name: quay-helm-login
+      workspaces:
+        - name: source
+          workspace: source
+
+    - name: push-chart
+      runAfter:
+        - quay-login
+      taskRef:
+        name: helm-push-chart
+      params:
+        - name: chart-name
+          value: $(params.chart-name)
+        - name: chart-version
+          value: $(params.chart-version)
+        - name: quay-oci-repo
+          value: $(params.quay-oci-repo)
+      workspaces:
+        - name: source
+          workspace: source
+
